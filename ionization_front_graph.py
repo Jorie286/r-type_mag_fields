@@ -100,9 +100,9 @@ def N_phot_total(M, T, E_min):
     # Convert back to photons per second
     N_phot_total = ((2 * np.pi * A / c**2) * (k_B * T / h)**3 * integral)
 
-    return N_phot_total, error
+    return N_phot_total
 
-N_phot_total_value, error = N_phot_total(M_star, T_star, 13.6)
+N_phot_total_value = N_phot_total(M_star, T_star, 13.6)
 print(f"Total number of photons emitted per second: {N_phot_total_value:.2e} photons/s")
 
 # using table 1 of Bromm et al. 2001, find the number of photons emitted per second (claims to be applicable for above 300 M_sun)
@@ -110,6 +110,26 @@ print(f"\nNumber of ionizing photons emitted per second for 13.6 eV: {1.6e48 * 1
 print(f"Number of ionizing photons emitted per second for 24.6 eV: {1.1e48 * 1e5:.2e}")
 print(f"Number of ionizing photons emitted per second for 54.4 eV: {3.8e47 * 1e5:.2e}")
 
+# make a list of E_min to calculate the photon rate over
+E_arr = np.linspace(10, 60, 100)
+
+N_phot_arr=np.array([])
+for E in E_arr:
+    N_phot_arr = np.append(N_phot_arr, N_phot_total(M_star, T_star, E))
+
+# plot the evolution of the number of photons emitted as a function of energy
+fig, ax = plt.subplots()
+ax.plot(E_arr, N_phot_arr, label="Photon Emission Rate")
+ax.set_xlabel("Photon Energy (eV)")
+ax.set_ylabel("Emission Rate (photons/s)")
+ax.vlines(13.6, min(N_phot_arr), max(N_phot_arr), "r", linestyle = "--", label = "HII")
+ax.vlines(24.5, min(N_phot_arr), max(N_phot_arr), "g", linestyle = "--", label = "HeII")
+ax.vlines(54.4, min(N_phot_arr), max(N_phot_arr), "m", linestyle = "--", label = "HeIII")
+ax.minorticks_on()
+ax.grid(which='major', color='#CCCCCC', linestyle='-', linewidth=0.5)
+ax.grid(which='minor', color='#EEEEEE', linestyle=':', linewidth=0.5)
+plt.legend()
+fig.savefig("emission_rate_against_energy.pdf", bbox_inches="tight")
     
 # -----------
 
@@ -152,17 +172,17 @@ for E in E_list:
     v_e.append(np.sqrt(2 * (E * ev_to_erg) / m_e)) # cm/s
 
 fig, ax = plt.subplots()
-ax.plot(r*cm_to_pc, v_i, label = "Ionization Front Velocity")
-ax.set_xlabel("Radius (pc)")
+ax.plot(r*cm_to_pc*1e-3, v_i, label = "Ionization Front Velocity")
+ax.set_xlabel("Radius (kpc)")
 ax.set_ylabel("Velocity (km/s)")
-ax.hlines(v_e[0]*1e-5, min(r*cm_to_pc), max(r*cm_to_pc), "r", linestyle = "--", label = "Electron Energy = 2 eV")
-ax.hlines(v_e[1]*1e-5, min(r*cm_to_pc), max(r*cm_to_pc), "g", linestyle = "--", label = "Electron Energy = 10 eV")
-ax.hlines(v_e[2]*1e-5, min(r*cm_to_pc), max(r*cm_to_pc), "m", linestyle = "--", label = "Electron Energy = 20 eV")
-# ax.hlines(3e10*1e-5, min(r*cm_to_pc), max(r*cm_to_pc), "k", linestyle = "--", label = "Speed of Light")
-ax.xaxis.set_major_formatter(StrMethodFormatter('{x:.0e}'))
+ax.hlines(v_e[0]*1e-5, min(r*cm_to_pc*1e-3), max(r*cm_to_pc*1e-3), "r", linestyle = "--", label = "Electron Energy = 2 eV")
+ax.hlines(v_e[1]*1e-5, min(r*cm_to_pc*1e-3), max(r*cm_to_pc*1e-3), "g", linestyle = "--", label = "Electron Energy = 10 eV")
+ax.hlines(v_e[2]*1e-5, min(r*cm_to_pc*1e-3), max(r*cm_to_pc*1e-3), "m", linestyle = "--", label = "Electron Energy = 20 eV")
+# ax.hlines(3e10*1e-5, min(r*cm_to_pc*1e-3), max(r*cm_to_pc*1e-3), "k", linestyle = "--", label = "Speed of Light")
+#ax.xaxis.set_major_formatter(StrMethodFormatter('{x:.0e}'))
 # get minor gridlines
 ax.minorticks_on()
 ax.grid(which='major', color='#CCCCCC', linestyle='-', linewidth=0.5)
 ax.grid(which='minor', color='#EEEEEE', linestyle=':', linewidth=0.5)
 ax.legend()
-plt.show()
+fig.savefig("ifront_velocity_against_e_velocity.pdf", bbox_inches="tight")
