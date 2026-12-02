@@ -1,4 +1,6 @@
 # plot the ionization front velocity evolution relative to radius
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.ticker import StrMethodFormatter
 import numpy as np
@@ -30,6 +32,8 @@ h = 6.626e-27 # erg s (Planck's constant)
 c = 2.998e10 # cm/s (speed of light)
 
 k_B = 1.38e-16 # erg/K (Boltzmann's constant)
+
+sigma_SB = 5.670374419e-5
 
 
 # -----------
@@ -98,12 +102,78 @@ def N_phot_total(M, T, E_min):
     integral, error = quad(integrand, x_min, np.inf)
 
     # Convert back to photons per second
-    N_phot_total = ((2 * np.pi * A / c**2) * (k_B * T / h)**3 * integral)
+    N_phot_total = ((2 * np.pi * A / c**2) * (k_B * T / h)**3 * integral) 
+
+    return N_phot_total 
+
+def N_phot_v2(E_min, T):
+    """                                                                                                                     Function to calculate the total number of photons emitted per second given the mass and temperature of the star. This assumes a blackbody spectrum.
+
+    Inputs:
+        T, the temperature of the star (K)
+        E_min, the minimum energy of the emitted photon (eV)
+
+    Returns:
+        N_phot_total, the total number of photons emitted per second
+    """
+
+    # Dimensionless minimum energy
+    x_min = (E_min * ev_to_erg) / (k_B * T)
+
+    # Dimensionless integrand
+    def integrand(x):
+        return x**2 / np.expm1(x)
+
+    # integrate from minimum frequency to infinity
+    integral, error = quad(integrand, x_min, np.inf)
+
+    # Convert back to photons per second
+    N_phot_total = ((2 * np.pi**2 / c**2) * (k_B * T / h)**3 * integral) # check if the dimensionless conversion should be squared or cubed
 
     return N_phot_total
 
+def get_mean(E_min, E_max, M, T):
+    """
+    Function to calculate the average number of photons emitted per second by the Pop III.1 star given a blackbody spectrum and specific energy limits.
+
+    Inputs:
+        M, the mass of the star (M_sun)
+        T, the temperature of the star (K)
+        E_min, the minimum energy of the emitted photon (eV)
+
+    Returns:
+        N_phot_total, the total number of photons emitted per second
+    """
+    # calculate the radius of the star
+    R = 10 * R_sun * (M/400)**(5/11) # cm (mass-radius relation for high mass stars from Yoon et al. 2015)
+
+    # calculate the surface area of the star
+    A = 4 * np.pi * R**2
+
+    # Dimensionless minimum energy
+    x_min = (E_min * ev_to_erg) / (k_B * T)
+    x_max = (E_max * ev_to_erg) / (k_B * T)
+
+    # Dimensionless integrand
+    def integrand(x):
+        return x**2 / np.expm1(x)
+
+    # integrate from minimum frequency to infinity
+    integral, error = quad(integrand, x_min, x_max)
+
+    # Convert back to photons per second
+    N_phot_avg = ((2 * np.pi * A / c**2) * (k_B * T / h)**3 * integral)/(x_max-x_min)
+
+    return N_phot_avg
+
 N_phot_total_value = N_phot_total(M_star, T_star, 13.6)
 print(f"Total number of photons emitted per second: {N_phot_total_value:.2e} photons/s")
+
+N_phot_total_value = N_phot_v2(13.6, T_star)
+print(f"Total number of photons emitted per second version 2: {N_phot_total_value:.2e} photons/s")
+
+N_phot_average = get_mean(10, 60, M_star, T_star)
+print("Average number of photons emitted per second between HII and HeIII", N_phot_average)
 
 # using table 1 of Bromm et al. 2001, find the number of photons emitted per second (claims to be applicable for above 300 M_sun)
 print(f"\nNumber of ionizing photons emitted per second for 13.6 eV: {1.6e48 * 1e5:.2e}")
@@ -117,13 +187,17 @@ N_phot_arr=np.array([])
 for E in E_arr:
     N_phot_arr = np.append(N_phot_arr, N_phot_total(M_star, T_star, E))
 
+
+plt.rcParams.update({'font.size': 14})
 # plot the evolution of the number of photons emitted as a function of energy
 fig, ax = plt.subplots()
 ax.plot(E_arr, N_phot_arr, label="Photon Emission Rate")
 ax.set_xlabel("Photon Energy (eV)")
 ax.set_ylabel("Emission Rate (photons/s)")
+ax.hlines(N_phot_average, min(E_arr), max(E_arr), "k", label="Average photon emission rate")
+ax.hlines(np.mean(N_phot_arr), min(E_arr), max(E_arr), "b", label="Average photon emission rate numpy")
 ax.vlines(13.6, min(N_phot_arr), max(N_phot_arr), "r", linestyle = "--", label = "HII")
-ax.vlines(24.5, min(N_phot_arr), max(N_phot_arr), "g", linestyle = "--", label = "HeII")
+ax.vlines(24.6, min(N_phot_arr), max(N_phot_arr), "g", linestyle = "--", label = "HeII")
 ax.vlines(54.4, min(N_phot_arr), max(N_phot_arr), "m", linestyle = "--", label = "HeIII")
 ax.minorticks_on()
 ax.grid(which='major', color='#CCCCCC', linestyle='-', linewidth=0.5)
