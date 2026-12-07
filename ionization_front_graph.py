@@ -35,6 +35,8 @@ k_B = 1.38e-16 # erg/K (Boltzmann's constant)
 
 sigma_SB = 5.670374419e-5
 
+e = 4.8032e-10 # esu (cm^3/2 g^1/2 s^-1) (electron charge)
+
 
 # -----------
 
@@ -208,20 +210,20 @@ fig.savefig("emission_rate_against_energy.pdf", bbox_inches="tight")
 # -----------
 
 # define the function for the ionization front velocity
-def v_ion(R, N_phot, n_e):
+def v_ion(R, N_phot, n_H, f):
     """
     Function to calculate the ionization front velocity based on photon conservation. This assumes all photons ionize electrons, this will need to be adapted if this is not the case.
 
     Inputs:
         R, the radius reached by the ionization front (cm)
         N_phot, number of ionizing photons released per second (1/s)
-        n_e, number density of electrons within the ionization front (1/cm^3)
+        n_H, number density of hydorgen atoms within the ionization front (1/cm^3)
 
     Returns:
         v_ion, the ionization front velocity
     """
 
-    return N_phot/(4 * np.pi * (R**2) * n_e)
+    return N_phot/(4 * np.pi * (R**2) * n_H * f)
 
 
 v_i = np.empty_like(r)
@@ -234,16 +236,21 @@ n_e = 1.607e-3 * f * (1 - p_f) # number density of electrons correcting for ioni
 # calculate the ionization front velocity at each radius
 v = 0
 for (i, R) in enumerate(r):
-    v = v_ion(R, N_phot, n_H)
+    v = v_ion(R, N_phot, n_H, p_f)
     v_i[i] = v * 1e-5
     v=0
 
+v_ion_50 = v_ion(10*1e3/cm_to_pc, 1e53, n_H, (1-p_f))*1e-5
+print("Ionization front velocity at 50 kpc:", v_ion_50)
 
-E_list = [2, 10, 20] # eV
+
+E_list = [2, 10, 20, 100] # eV
 # calculate the electron velocity for a given energy
 v_e = []
 for E in E_list:
     v_e.append(np.sqrt(2 * (E * ev_to_erg) / m_e)) # cm/s
+
+print("Electron velocity at 10 eV in km/s:", v_e[3]*1e-5)
 
 fig, ax = plt.subplots()
 ax.plot(r*cm_to_pc*1e-3, v_i, label = "Ionization Front Velocity")
@@ -260,3 +267,13 @@ ax.grid(which='major', color='#CCCCCC', linestyle='-', linewidth=0.5)
 ax.grid(which='minor', color='#EEEEEE', linestyle=':', linewidth=0.5)
 ax.legend()
 fig.savefig("ifront_velocity_against_e_velocity.pdf", bbox_inches="tight")
+
+
+# ----------------
+# final calc (hopefully)
+
+V = 0.3335640484669 # 100 Volts to statV
+R_p = 10 * 1e3 / cm_to_pc  # 10 kpc to cm
+N_e = (V * R_p)/e
+
+print("Number of electrons in 10 kpc bubble", N_e)
