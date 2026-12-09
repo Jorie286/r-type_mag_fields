@@ -183,7 +183,7 @@ print(f"Number of ionizing photons emitted per second for 24.6 eV: {1.1e48 * 1e5
 print(f"Number of ionizing photons emitted per second for 54.4 eV: {3.8e47 * 1e5:.2e}")
 
 # make a list of E_min to calculate the photon rate over
-E_arr = np.linspace(10, 60, 100)
+E_arr = np.linspace(10, 1e3, 100)
 
 N_phot_arr=np.array([])
 for E in E_arr:
@@ -196,16 +196,39 @@ fig, ax = plt.subplots()
 ax.plot(E_arr, N_phot_arr, label="Photon Emission Rate")
 ax.set_xlabel("Photon Energy (eV)")
 ax.set_ylabel("Emission Rate (photons/s)")
-ax.hlines(N_phot_average, min(E_arr), max(E_arr), "k", label="Average photon emission rate")
-ax.hlines(np.mean(N_phot_arr), min(E_arr), max(E_arr), "b", label="Average photon emission rate numpy")
+#ax.hlines(N_phot_average, min(E_arr), max(E_arr), "k", label="Average photon emission rate")
+#ax.hlines(np.mean(N_phot_arr), min(E_arr), max(E_arr), "b", label="Average photon emission rate numpy")
 ax.vlines(13.6, min(N_phot_arr), max(N_phot_arr), "r", linestyle = "--", label = "HII")
 ax.vlines(24.6, min(N_phot_arr), max(N_phot_arr), "g", linestyle = "--", label = "HeII")
 ax.vlines(54.4, min(N_phot_arr), max(N_phot_arr), "m", linestyle = "--", label = "HeIII")
+ax.vlines(100, min(N_phot_arr), max(N_phot_arr), "k", linestyle = "--", label = "100 eV")
 ax.minorticks_on()
 ax.grid(which='major', color='#CCCCCC', linestyle='-', linewidth=0.5)
 ax.grid(which='minor', color='#EEEEEE', linestyle=':', linewidth=0.5)
+ax.set_yscale("log")
 plt.legend()
 fig.savefig("emission_rate_against_energy.pdf", bbox_inches="tight")
+
+# --------------
+# for 1 Myr
+
+fig, ax = plt.subplots()
+ax.plot(E_arr, N_phot_arr*1e6*np.pi*1e7, label="Photon Emission Rate")
+ax.set_xlabel("Photon Energy (eV)")
+ax.set_ylabel("Photons Emitted in 1 Myr")
+#ax.hlines(N_phot_average, min(E_arr), max(E_arr), "k", label="Average photon emission rate")
+#ax.hlines(np.mean(N_phot_arr), min(E_arr), max(E_arr), "b", label="Average photon emission rate numpy")
+ax.vlines(13.6, min(N_phot_arr*1e6*np.pi*1e7), max(N_phot_arr*1e6*np.pi*1e7), "r", linestyle = "--", label = "HII")
+ax.vlines(24.6, min(N_phot_arr*1e6*np.pi*1e7), max(N_phot_arr*1e6*np.pi*1e7), "g", linestyle = "--", label = "HeII")
+ax.vlines(54.4, min(N_phot_arr*1e6*np.pi*1e7), max(N_phot_arr*1e6*np.pi*1e7), "m", linestyle = "--", label = "HeIII")
+ax.vlines(100, min(N_phot_arr*1e6*np.pi*1e7), max(N_phot_arr*1e6*np.pi*1e7), "k", linestyle = "--", label = "100 eV")
+ax.hlines(6.43e33, min(E_arr), max(E_arr), "k", label = "Minimum photons for \n100 V potential")
+ax.minorticks_on()
+ax.grid(which='major', color='#CCCCCC', linestyle='-', linewidth=0.5)
+ax.grid(which='minor', color='#EEEEEE', linestyle=':', linewidth=0.5)
+ax.set_yscale("log")
+ax.legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
+fig.savefig("emission_rate_against_energy_for_1myr.pdf", bbox_inches="tight")
     
 # -----------
 
@@ -276,4 +299,4 @@ V = 0.3335640484669 # 100 Volts to statV
 R_p = 10 * 1e3 / cm_to_pc  # 10 kpc to cm
 N_e = (V * R_p)/e
 
-print("Number of electrons in 10 kpc bubble", N_e)
+print("\nNumber of electrons in 10 kpc bubble", N_e)
