@@ -189,6 +189,12 @@ N_phot_arr=np.array([])
 for E in E_arr:
     N_phot_arr = np.append(N_phot_arr, N_phot_total(M_star, T_star, E))
 
+T = np.linspace(6000, 1e5, 5)
+N_phot_arr_T = np.empty((len(T), len(E_arr)))
+for (i, t) in enumerate(T):
+    for (j, E) in enumerate(E_arr):
+        N_phot_arr_T[i, j] = N_phot_total(M_star, t, E)
+
 
 plt.rcParams.update({'font.size': 14})
 # plot the evolution of the number of photons emitted as a function of energy
@@ -208,6 +214,31 @@ ax.grid(which='minor', color='#EEEEEE', linestyle=':', linewidth=0.5)
 ax.set_yscale("log")
 plt.legend()
 fig.savefig("emission_rate_against_energy.pdf", bbox_inches="tight")
+
+# make the same plot but for varying temperatures
+cmap = plt.colormaps['Blues']  # Also try 'plasma', 'inferno', 'coolwarm', 'Blues'
+colors = cmap(np.linspace(0.4, 1, 5))
+fig, ax = plt.subplots()
+ax.plot(E_arr, N_phot_arr_T[0], label="Photon Emission Rate for T = {:.0f} K".format(T[0]), color=colors[0])
+ax.plot(E_arr, N_phot_arr_T[1], label="Photon Emission Rate for T = {:.0f} K".format(T[1]), color=colors[1])
+ax.plot(E_arr, N_phot_arr_T[2], label="Photon Emission Rate for T = {:.0f} K".format(T[2]), color=colors[2])
+ax.plot(E_arr, N_phot_arr_T[3], label="Photon Emission Rate for T = {:.0f} K".format(T[3]), color=colors[3])
+ax.plot(E_arr, N_phot_arr_T[4], label="Photon Emission Rate for T = {:.0f} K".format(T[4]), color=colors[4])
+ax.set_xlabel("Photon Energy (eV)")
+ax.set_ylabel("Emission Rate (photons/s)")
+# ax.hlines(N_phot_average, min(E_arr), max(E_arr), "k", label="Average photon emission rate")
+# ax.hlines(np.mean(N_phot_arr), min(E_arr), max(E_arr), "b", label="Average photon emission rate numpy")
+ax.vlines(13.6, min(N_phot_arr_T[0]), max(N_phot_arr_T[4]), "r", linestyle = "--", alpha=0.5, label = "HII")
+ax.vlines(24.6, min(N_phot_arr_T[0]), max(N_phot_arr_T[4]), "g", linestyle = "--", alpha=0.5, label = "HeII")
+ax.vlines(54.4, min(N_phot_arr_T[0]), max(N_phot_arr_T[4]), "m", linestyle = "--", alpha=0.5, label = "HeIII")
+ax.vlines(100, min(N_phot_arr_T[0]), max(N_phot_arr_T[4]), "k", linestyle = "--", alpha=0.5, label = "100 eV")
+ax.minorticks_on()
+ax.grid(which='major', color='#CCCCCC', linestyle='-', linewidth=0.5)
+ax.grid(which='minor', color='#EEEEEE', linestyle=':', linewidth=0.5)
+ax.set_yscale("log")
+ax.set_ylim(1, max(N_phot_arr_T[4]*1.1))
+ax.legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
+fig.savefig("emission_rate_against_energy_varying_temperatures.pdf", bbox_inches="tight")
 
 # --------------
 # for 1 Myr
